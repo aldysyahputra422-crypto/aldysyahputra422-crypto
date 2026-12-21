@@ -108,13 +108,13 @@ def wrap(text: str, n: int) -> list[str]:
 
 
 def project(name: str, desc: str, tags: list[str]) -> str:
-    w, h = 432, 150
+    w, h = 410, 150
     b = [
         f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="11" fill="none" stroke="{GRID}" stroke-width="2"/>',
         f'<rect x="20" y="22" width="10" height="10" fill="none" stroke="{ACCENT}" stroke-width="2"/>',
         f'<text x="40" y="32" font-size="14" font-weight="700" fill="{ACCENT}">{esc(name)}</text>',
     ]
-    for i, line in enumerate(wrap(desc, 56)[:4]):
+    for i, line in enumerate(wrap(desc, 53)[:4]):
         b.append(f'<text x="20" y="{58 + i * 17}" font-size="11.5" fill="{TEXT}" opacity=".86">{esc(line)}</text>')
     x = 20
     for t in tags:
@@ -134,7 +134,7 @@ LINKS = [("portfolio", "aldisyaputra-portfolio"), ("linkedin", "in/aldisyaputra"
 
 
 def link(name: str, sub: str) -> str:
-    w, h = 211, 58
+    w, h = 203, 58
     return svg(h, (
         f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="9" fill="none" stroke="{GRID}" stroke-width="2"/>'
         f'<rect x="16" y="18" width="9" height="9" fill="{ACCENT}"/>'
