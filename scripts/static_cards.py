@@ -1,0 +1,153 @@
+"""About, stack, project and link cards. Facts here change rarely, so they are edited by hand."""
+from pathlib import Path
+
+from common import ACCENT, GRID, MUTED, REDS, TEXT, W, esc, section_title, svg, write
+
+# ---------------------------------------------------------------- about
+LOG = [
+    ("102b23e", "HEAD -> main", "shipped Project 11: anonymized IQC/CAR case, dashboard and demo video", "Dec 21"),
+    ("a17e445", "", "merged Analytics Lab: 10 public case studies, raw data to decision", "Dec 20"),
+    ("97ee4fa", "", "built Jatim Park 1 Control Tower (case study, simulated data)", "Dec 20"),
+    ("76d7fe8", "", "launched portfolio site: aldisyaputra-portfolio.vercel.app", "Dec 08"),
+    ("b54816f", "", "built Scope 3 supplier carbon and ESG orchestrator (MVP)", "Dec 03"),
+    ("3293e0e", "", "built FMCG S&OP Integrity on Odoo 18 (175 automated tests)", "Dec 01"),
+    ("67b6468", "", "init: Digital Business, Telkom University Surabaya · founder, Sobat Ambis", "Nov 23"),
+]
+
+
+def about() -> str:
+    top, step = 62, 30
+    h = top + step * (len(LOG) - 1) + 40
+    b = [section_title(28, 34, "about", "git log --oneline --graph")]
+    x0 = 44
+    b.append(f'<line x1="{x0}" y1="{top}" x2="{x0}" y2="{top + step * (len(LOG) - 1)}" stroke="{REDS[1]}" stroke-width="2"/>')
+    for i, (sha, ref, msg, date) in enumerate(LOG):
+        y = top + i * step
+        b.append(
+            f'<g class="row" style="animation-delay:{0.15 * i:.2f}s">'
+            f'<rect x="{x0 - 6}" y="{y - 6}" width="12" height="12" fill="{ACCENT if i == 0 else REDS[3]}"/>'
+            f'<text x="{x0 + 20}" y="{y + 4}" font-size="13"><tspan fill="{ACCENT}">{sha}</tspan>'
+            + (f'<tspan fill="{TEXT}" font-weight="700"> ({esc(ref)})</tspan>' if ref else "")
+            + f'<tspan fill="{TEXT}"> {esc(msg)}</tspan></text>'
+            f'<text x="{W - 28}" y="{y + 4}" font-size="11" fill="{MUTED}" text-anchor="end">{date}</text></g>'
+        )
+    css = (
+        "<style>.row{animation:in .5s ease-out both}"
+        "@keyframes in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}"
+        "@media (prefers-reduced-motion:reduce){.row{animation:none}}</style>"
+    )
+    return svg(h, css + "".join(b))
+
+
+# ---------------------------------------------------------------- stack
+ICONS = Path(__file__).resolve().parent.parent / "assets" / "src" / "icons"
+# (icon file, label, brand colour for single-colour Simple Icons; None keeps the file's own colours)
+STACK = [
+    ("postgresql", "PostgreSQL", "#4169E1"), ("sqlite", "SQLite", "#0F80CC"), ("python", "Python", "#3776AB"),
+    ("excel", "Excel", None), ("googlesheets", "Google Sheets", "#34A853"), ("lookerstudio", "Looker Studio", None),
+    ("powerbi", "Power BI", None), ("diagramsdotnet", "draw.io", "#F08705"), ("odoo", "Odoo 18", "#A3779A"),
+    ("n8n", "n8n", "#EA4B71"), ("googleappsscript", "Apps Script", "#4285F4"), ("git", "Git", "#F05032"),
+]
+def logo(name: str, colour: str | None, x: float, y: float, size: float) -> str:
+    """Inline the original vector logo as a nested <svg>, ids prefixed so gradients do not collide."""
+    import re
+
+    src = (ICONS / f"{name}.svg").read_text(encoding="utf-8")
+    src = re.sub(r"<\?xml.*?\?>|<!--.*?-->|<title>.*?</title>|<desc>.*?</desc>", "", src, flags=re.S)
+    head = re.search(r"<svg\b[^>]*>", src).group(0)
+    vb = re.search(r'viewBox="([^"]+)"', head).group(1)
+    inner = src[src.index(head) + len(head): src.rindex("</svg>")]
+    inner = re.sub(r'id="([^"]+)"', rf'id="{name}-\1"', inner)
+    inner = re.sub(r"(url\(#|href=\"#)([^)\"]+)", rf"\1{name}-\2", inner)
+    inner = "".join(line.strip() for line in inner.replace("xlink:href", "href").splitlines())
+    fill = f' fill="{colour}"' if colour else ""
+    return f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="{vb}"{fill}>{inner}</svg>'
+
+
+def stack() -> str:
+    cols, tw, th = 6, 132, 104
+    x0, y0 = 28, 56
+    b = [section_title(28, 34, "stack", "ls ~/stack | wc -l  # 12")]
+    for i, (icon, name, colour) in enumerate(STACK):
+        cx, cy = x0 + (i % cols) * (tw + 6), y0 + (i // cols) * (th + 10)
+        size = 48
+        b.append(
+            f'<g class="t" style="animation-delay:{0.06 * i:.2f}s">'
+            f'<rect x="{cx}" y="{cy}" width="{tw}" height="{th}" rx="6" fill="{GRID}"/>'
+            + logo(icon, colour, cx + (tw - size) / 2, cy + 16, size)
+            + f'<text x="{cx + tw / 2}" y="{cy + th - 12}" font-size="11" fill="{MUTED}" text-anchor="middle">{esc(name)}</text></g>'
+        )
+    css = (
+        "<style>.t{animation:pop .45s ease-out both}"
+        "@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}"
+        "@media (prefers-reduced-motion:reduce){.t{animation:none}}</style>"
+    )
+    return svg(y0 + 2 * (th + 10) + 14, css + "".join(b))
+
+
+# ---------------------------------------------------------------- projects
+PROJECTS = [
+    ("aldi-analytics-lab", "11 business cases from raw data to decision: SQL, Sheets, draw.io ERD, Looker Studio, one-page summary, demo video. Simulated cases are labelled.", ["Python", "PostgreSQL", "Looker Studio"]),
+    ("fmcg-sop-integrity", "Odoo 18 addon: margin and forecast guard, credit and shelf-life holds, exception register with segregation of duties. 175 automated tests.", ["Python", "Odoo 18"]),
+    ("jatim-park-control-tower", "Case study, not an official JTP1 system: 54 indicators on one screen, with a source shown for every number. Simulated data.", ["TypeScript", "React", "Vite"]),
+    ("control-tower", "East Java cold-storage control tower: FEFO expiry, warehouse temperature, rupiah stock-at-risk across 4 fictional warehouses.", ["Next.js", "PostgreSQL", "Python"]),
+    ("scope3-orchestrator", "Supplier carbon and ESG orchestrator: supplier portal, n8n workflows, GHG Protocol carbon engine, executive dashboard.", ["TypeScript", "n8n"]),
+    ("sobat-ambis-business-data-analytics", "Sobat Ambis learning materials: Business Data Analytics, from business problems to data-driven decisions.", ["Python", "Teaching"]),
+]
+
+
+def wrap(text: str, n: int) -> list[str]:
+    lines, cur = [], ""
+    for w in text.split():
+        if len(cur) + len(w) + 1 > n:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = f"{cur} {w}".strip()
+    return lines + [cur]
+
+
+def project(name: str, desc: str, tags: list[str]) -> str:
+    w, h = 410, 150
+    b = [
+        f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="11" fill="none" stroke="{GRID}" stroke-width="2"/>',
+        f'<rect x="20" y="22" width="10" height="10" fill="none" stroke="{ACCENT}" stroke-width="2"/>',
+        f'<text x="40" y="32" font-size="14" font-weight="700" fill="{ACCENT}">{esc(name)}</text>',
+    ]
+    for i, line in enumerate(wrap(desc, 53)[:4]):
+        b.append(f'<text x="20" y="{58 + i * 17}" font-size="11.5" fill="{TEXT}" opacity=".86">{esc(line)}</text>')
+    x = 20
+    for t in tags:
+        b.append(f'<rect x="{x}" y="{h - 26}" width="8" height="8" fill="{REDS[3]}"/>'
+                 f'<text x="{x + 13}" y="{h - 18}" font-size="11" fill="{MUTED}">{esc(t)}</text>')
+        x += 13 + len(t) * 7 + 18
+    return svg(h, "".join(b), w)
+
+
+def projects_title() -> str:
+    return svg(48, section_title(28, 30, "projects", "gh repo list --pinned"))
+
+
+# ---------------------------------------------------------------- links
+LINKS = [("portfolio", "aldisyaputra-portfolio"), ("linkedin", "in/aldisyaputra"),
+         ("analytics-lab", "10 case studies + P11"), ("email", "aldysyahputra422@gmail")]
+
+
+def link(name: str, sub: str) -> str:
+    w, h = 203, 58
+    return svg(h, (
+        f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="9" fill="none" stroke="{GRID}" stroke-width="2"/>'
+        f'<rect x="16" y="18" width="9" height="9" fill="{ACCENT}"/>'
+        f'<text x="32" y="27" font-size="13" font-weight="700" fill="{TEXT}">{esc(name)}</text>'
+        f'<text x="16" y="45" font-size="10.5" fill="{MUTED}">{esc(sub)}</text>'), w)
+
+
+if __name__ == "__main__":
+    write("about.svg", about())
+    write("stack.svg", stack())
+    write("projects.svg", projects_title())
+    for n, d, t in PROJECTS:
+        write(f"p-{n}.svg", project(n, d, t))
+    for n, s in LINKS:
+        write(f"link-{n}.svg", link(n, s))
+    print("ok")
