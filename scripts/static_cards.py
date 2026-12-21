@@ -1,34 +1,7 @@
 """About, stack, project and link cards. Facts here change rarely, so they are edited by hand."""
+from pathlib import Path
+
 from common import ACCENT, GRID, MUTED, REDS, TEXT, W, esc, section_title, svg, write
-
-FONT5x7 = {
-    "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
-    "B": ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
-    "D": ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
-    "G": ["01111", "10000", "10000", "10011", "10001", "10001", "01111"],
-    "I": ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
-    "L": ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
-    "N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
-    "O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
-    "P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
-    "Q": ["01110", "10001", "10001", "10001", "10101", "10010", "01101"],
-    "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
-    "T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
-    "X": ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
-    "Y": ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
-    "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
-}
-
-
-def glyphs(text: str, x: float, y: float, px: float, fill: str) -> str:
-    rects = []
-    for ci, ch in enumerate(text):
-        for r, row in enumerate(FONT5x7[ch]):
-            for c, bit in enumerate(row):
-                if bit == "1":
-                    rects.append(f"M{x + (ci * 6 + c) * px:.1f} {y + r * px:.1f}h{px - 0.6:.1f}v{px - 0.6:.1f}h-{px - 0.6:.1f}z")
-    return f'<path d="{"".join(rects)}" fill="{fill}"/>'
-
 
 # ---------------------------------------------------------------- about
 LOG = [
@@ -67,24 +40,41 @@ def about() -> str:
 
 
 # ---------------------------------------------------------------- stack
+ICONS = Path(__file__).resolve().parent.parent / "assets" / "src" / "icons"
+# (icon file, label, brand colour for single-colour Simple Icons; None keeps the file's own colours)
 STACK = [
-    ("SQL", "SQL"), ("PG", "PostgreSQL"), ("PY", "Python"), ("XL", "Excel"), ("GS", "Google Sheets"), ("LS", "Looker Studio"),
-    ("BI", "Power BI"), ("DIO", "draw.io"), ("ODO", "Odoo 18"), ("N8N", "n8n"), ("GAS", "Apps Script"), ("GIT", "Git"),
+    ("postgresql", "PostgreSQL", "#4169E1"), ("sqlite", "SQLite", "#0F80CC"), ("python", "Python", "#3776AB"),
+    ("excel", "Excel", None), ("googlesheets", "Google Sheets", "#34A853"), ("lookerstudio", "Looker Studio", None),
+    ("powerbi", "Power BI", None), ("diagramsdotnet", "draw.io", "#F08705"), ("odoo", "Odoo 18", "#A3779A"),
+    ("n8n", "n8n", "#EA4B71"), ("googleappsscript", "Apps Script", "#4285F4"), ("git", "Git", "#F05032"),
 ]
+def logo(name: str, colour: str | None, x: float, y: float, size: float) -> str:
+    """Inline the original vector logo as a nested <svg>, ids prefixed so gradients do not collide."""
+    import re
+
+    src = (ICONS / f"{name}.svg").read_text(encoding="utf-8")
+    src = re.sub(r"<\?xml.*?\?>|<!--.*?-->|<title>.*?</title>|<desc>.*?</desc>", "", src, flags=re.S)
+    head = re.search(r"<svg\b[^>]*>", src).group(0)
+    vb = re.search(r'viewBox="([^"]+)"', head).group(1)
+    inner = src[src.index(head) + len(head): src.rindex("</svg>")]
+    inner = re.sub(r'id="([^"]+)"', rf'id="{name}-\1"', inner)
+    inner = re.sub(r"(url\(#|href=\"#)([^)\"]+)", rf"\1{name}-\2", inner)
+    inner = "".join(line.strip() for line in inner.replace("xlink:href", "href").splitlines())
+    fill = f' fill="{colour}"' if colour else ""
+    return f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="{vb}"{fill}>{inner}</svg>'
 
 
 def stack() -> str:
-    cols, tw, th = 6, 132, 96
+    cols, tw, th = 6, 132, 104
     x0, y0 = 28, 56
     b = [section_title(28, 34, "stack", "ls ~/stack | wc -l  # 12")]
-    for i, (code, name) in enumerate(STACK):
+    for i, (icon, name, colour) in enumerate(STACK):
         cx, cy = x0 + (i % cols) * (tw + 6), y0 + (i // cols) * (th + 10)
-        px = 4.2 if len(code) == 3 else 5
-        gw = (len(code) * 6 - 1) * px
+        size = 48
         b.append(
             f'<g class="t" style="animation-delay:{0.06 * i:.2f}s">'
             f'<rect x="{cx}" y="{cy}" width="{tw}" height="{th}" rx="6" fill="{GRID}"/>'
-            + glyphs(code, cx + (tw - gw) / 2, cy + 18, px, REDS[3 if i % 2 else 4])
+            + logo(icon, colour, cx + (tw - size) / 2, cy + 16, size)
             + f'<text x="{cx + tw / 2}" y="{cy + th - 12}" font-size="11" fill="{MUTED}" text-anchor="middle">{esc(name)}</text></g>'
         )
     css = (
