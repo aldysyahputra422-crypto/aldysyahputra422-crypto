@@ -1,7 +1,7 @@
 """About, stack, project and link cards. Facts here change rarely, so they are edited by hand."""
 from pathlib import Path
 
-from common import ACCENT, GRID, MUTED, REDS, TEXT, W, esc, section_title, svg, write
+from common import PX_CSS, ACCENT, GRID, MUTED, REDS, TEXT, W, esc, section_title, px, svg, write
 
 # ---------------------------------------------------------------- about
 LOG = [
@@ -25,8 +25,8 @@ def about() -> str:
         y = top + i * step
         b.append(
             f'<g class="row" style="animation-delay:{0.15 * i:.2f}s">'
-            f'<rect x="{x0 - 6}" y="{y - 6}" width="12" height="12" fill="{ACCENT if i == 0 else REDS[3]}"/>'
-            f'<text x="{x0 + 20}" y="{y + 4}" font-size="13"><tspan fill="{ACCENT}">{sha}</tspan>'
+            + px(x0 - 6, y - 6, 12, ACCENT if i == 0 else REDS[3], 0.15 * i, 0)
+            + f'<text x="{x0 + 20}" y="{y + 4}" font-size="13"><tspan fill="{ACCENT}">{sha}</tspan>'
             + (f'<tspan fill="{TEXT}" font-weight="700"> ({esc(ref)})</tspan>' if ref else "")
             + f'<tspan fill="{TEXT}"> {esc(msg)}</tspan></text>'
             f'<text x="{W - 28}" y="{y + 4}" font-size="11" fill="{MUTED}" text-anchor="end">{date}</text></g>'
@@ -36,7 +36,7 @@ def about() -> str:
         "@keyframes in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}"
         "@media (prefers-reduced-motion:reduce){.row{animation:none}}</style>"
     )
-    return svg(h, css + "".join(b))
+    return svg(h, PX_CSS + css + "".join(b))
 
 
 # ---------------------------------------------------------------- stack
@@ -48,20 +48,60 @@ STACK = [
     ("powerbi", "Power BI", None), ("diagramsdotnet", "draw.io", "#F08705"), ("odoo", "Odoo 18", "#A3779A"),
     ("n8n", "n8n", "#EA4B71"), ("googleappsscript", "Apps Script", "#4285F4"), ("git", "Git", "#F05032"),
 ]
-def logo(name: str, colour: str | None, x: float, y: float, size: float) -> str:
-    """Inline the original vector logo as a nested <svg>, ids prefixed so gradients do not collide."""
-    import re
+N = 24  # each logo is redrawn as an N x N grid of contribution squares
+
+
+def pixel_logo(name: str, mono: bool, x: float, y: float, size: float, t0: float) -> str:
+    """Rasterise the original logo to N x N red squares that light up as a diagonal wave."""
+    import io
+
+    import cairosvg
+    from PIL import Image
 
     src = (ICONS / f"{name}.svg").read_text(encoding="utf-8")
-    src = re.sub(r"<\?xml.*?\?>|<!--.*?-->|<title>.*?</title>|<desc>.*?</desc>", "", src, flags=re.S)
-    head = re.search(r"<svg\b[^>]*>", src).group(0)
-    vb = re.search(r'viewBox="([^"]+)"', head).group(1)
-    inner = src[src.index(head) + len(head): src.rindex("</svg>")]
-    inner = re.sub(r'id="([^"]+)"', rf'id="{name}-\1"', inner)
-    inner = re.sub(r"(url\(#|href=\"#)([^)\"]+)", rf"\1{name}-\2", inner)
-    inner = "".join(line.strip() for line in inner.replace("xlink:href", "href").splitlines())
-    fill = f' fill="{colour}"' if colour else ""
-    return f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="{vb}"{fill}>{inner}</svg>'
+    if mono:
+        src = src.replace("<svg ", '<svg fill="#ffffff" ', 1)
+    png = cairosvg.svg2png(bytestring=src.encode(), output_width=N * 12)
+    art = Image.open(io.BytesIO(png)).convert("RGBA")
+    art = art.crop(art.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox())
+    k = N * 12 / max(art.size)
+    art = art.resize((max(1, round(art.width * k)), max(1, round(art.height * k))), Image.LANCZOS)
+    sq = Image.new("RGBA", (N * 12, N * 12))
+    sq.paste(art, ((N * 12 - art.width) // 2, (N * 12 - art.height) // 2))
+    im = sq.resize((N, N), Image.BOX)
+
+    cells = []
+    for j in range(N):
+        for i in range(N):
+            r, g, b_, a = im.getpixel((i, j))
+            if a < 60:
+                continue
+            lum = 0.3 * r + 0.59 * g + 0.11 * b_
+            grey = max(r, g, b_) - min(r, g, b_) < 90  # unsaturated pixel, i.e. a white mark
+            cells.append((i, j, a, lum, grey))
+    if not mono and cells:  # multi-colour logos: brightness order becomes red shade order
+        ls = sorted(c[3] for c in cells)
+        qs = [ls[int(len(ls) * q)] for q in (0.3, 0.6, 0.85)]
+        has_mark = sum(g and lum > 150 for *_, lum, g in cells) >= 12
+    groups: dict[tuple[int, str], list[str]] = {}
+    c = size / N
+    for i, j, a, lum, grey in cells:
+        if mono:
+            if a < 128:
+                continue
+            shade = REDS[4] if (i * 7 + j * 3) % 6 else REDS[3]
+        else:
+            if a < 128:
+                shade = REDS[0]
+            elif grey and lum > 150:  # white marks inside a logo (the Excel X) become the brightest red
+                shade = ACCENT
+            else:
+                shade = REDS[min(2, sum(lum >= q for q in qs))] if has_mark else REDS[min(3, sum(lum >= q for q in qs) + 1)]
+        groups.setdefault(((i + j) // 2, shade), []).append(
+            f"M{x + i * c:.2f} {y + j * c:.2f}h{c - 0.6:.2f}v{c - 0.6:.2f}h-{c - 0.6:.2f}z")
+    return "".join(
+        f'<path class="px" fill="{f}" style="animation-delay:{t0 + band * 0.04:.2f}s" d="{"".join(d)}"/>'
+        for (band, f), d in sorted(groups.items()))
 
 
 def stack() -> str:
@@ -70,19 +110,13 @@ def stack() -> str:
     b = [section_title(28, 34, "stack", "ls ~/stack | wc -l  # 12")]
     for i, (icon, name, colour) in enumerate(STACK):
         cx, cy = x0 + (i % cols) * (tw + 6), y0 + (i // cols) * (th + 10)
-        size = 48
+        size = 60
         b.append(
-            f'<g class="t" style="animation-delay:{0.06 * i:.2f}s">'
-            f'<rect x="{cx}" y="{cy}" width="{tw}" height="{th}" rx="6" fill="{GRID}"/>'
-            + logo(icon, colour, cx + (tw - size) / 2, cy + 16, size)
+            f'<g><rect x="{cx}" y="{cy}" width="{tw}" height="{th}" rx="6" fill="#11161d" stroke="{GRID}"/>'
+            + pixel_logo(icon, colour is not None, cx + (tw - size) / 2, cy + 12, size, 0.1 + 0.07 * i)
             + f'<text x="{cx + tw / 2}" y="{cy + th - 12}" font-size="11" fill="{MUTED}" text-anchor="middle">{esc(name)}</text></g>'
         )
-    css = (
-        "<style>.t{animation:pop .45s ease-out both}"
-        "@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}"
-        "@media (prefers-reduced-motion:reduce){.t{animation:none}}</style>"
-    )
-    return svg(y0 + 2 * (th + 10) + 14, css + "".join(b))
+    return svg(y0 + 2 * (th + 10) + 14, PX_CSS + "".join(b))
 
 
 # ---------------------------------------------------------------- projects
@@ -111,17 +145,16 @@ def project(name: str, desc: str, tags: list[str]) -> str:
     w, h = 410, 150
     b = [
         f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="11" fill="none" stroke="{GRID}" stroke-width="2"/>',
-        f'<rect x="20" y="22" width="10" height="10" fill="none" stroke="{ACCENT}" stroke-width="2"/>',
+        px(20, 22, 10, ACCENT, 0.2, 1),
         f'<text x="40" y="32" font-size="14" font-weight="700" fill="{ACCENT}">{esc(name)}</text>',
     ]
     for i, line in enumerate(wrap(desc, 53)[:4]):
         b.append(f'<text x="20" y="{58 + i * 17}" font-size="11.5" fill="{TEXT}" opacity=".86">{esc(line)}</text>')
     x = 20
     for t in tags:
-        b.append(f'<rect x="{x}" y="{h - 26}" width="8" height="8" fill="{REDS[3]}"/>'
-                 f'<text x="{x + 13}" y="{h - 18}" font-size="11" fill="{MUTED}">{esc(t)}</text>')
+        b.append(px(x, h - 26, 8, REDS[3], 0.3 + 0.08 * len(b), 1) + f'<text x="{x + 13}" y="{h - 18}" font-size="11" fill="{MUTED}">{esc(t)}</text>')
         x += 13 + len(t) * 7 + 18
-    return svg(h, "".join(b), w)
+    return svg(h, PX_CSS + "".join(b), w)
 
 
 def projects_title() -> str:
@@ -130,15 +163,15 @@ def projects_title() -> str:
 
 # ---------------------------------------------------------------- links
 LINKS = [("portfolio", "aldisyaputra-portfolio"), ("linkedin", "in/aldisyaputra"),
-         ("analytics-lab", "10 case studies + P11"), ("email", "aldysyahputra422@gmail")]
+         ("analytics-lab", "11 public case studies"), ("email", "aldysyahputra422@gmail")]
 
 
 def link(name: str, sub: str) -> str:
     w, h = 203, 58
-    return svg(h, (
+    return svg(h, PX_CSS + (
         f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="9" fill="none" stroke="{GRID}" stroke-width="2"/>'
-        f'<rect x="16" y="18" width="9" height="9" fill="{ACCENT}"/>'
-        f'<text x="32" y="27" font-size="13" font-weight="700" fill="{TEXT}">{esc(name)}</text>'
+        + px(16, 18, 9, ACCENT, 0.2, 1)
+        + f'<text x="32" y="27" font-size="13" font-weight="700" fill="{TEXT}">{esc(name)}</text>'
         f'<text x="16" y="45" font-size="10.5" fill="{MUTED}">{esc(sub)}</text>'), w)
 
 

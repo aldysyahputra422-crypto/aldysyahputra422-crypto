@@ -5,7 +5,7 @@ import colorsys
 from pathlib import Path
 from PIL import Image, ImageEnhance, ImageFilter
 
-from common import ACCENT, ASSETS, BG, CELL, GAP, GRID, MUTED, PANEL, REDS, TEXT, W, esc, svg, write
+from common import PX_CSS, ACCENT, ASSETS, BG, CELL, GAP, GRID, MUTED, PANEL, REDS, TEXT, W, esc, svg, write
 
 H = 300
 SRC_PORTRAIT = ASSETS / 'src' / 'portrait.jpg'
@@ -218,11 +218,15 @@ def render_portrait(levels: list[list[int]], ox: int, oy: int, cell: int = 5, ga
     palette = [GRID] + REDS
     paths: list[list[str]] = [[] for _ in range(len(palette))]
 
+    lit: dict[tuple[int, int], list[str]] = {}
     for gy, row in enumerate(levels):
         y = oy + gy * step
         for gx, lvl in enumerate(row):
             x = ox + gx * step
-            paths[lvl].append(f'M{x} {y}h{cell}v{cell}h-{cell}z')
+            if lvl == 0:
+                paths[0].append(f'M{x} {y}h{cell}v{cell}h-{cell}z')
+            else:
+                lit.setdefault(((gx + gy) // 3, lvl), []).append(f'M{x} {y}h{cell}v{cell}h-{cell}z')
 
     out: list[str] = []
     # Subtle portrait frame panel
@@ -232,11 +236,12 @@ def render_portrait(levels: list[list[int]], ox: int, oy: int, cell: int = 5, ga
         f'<rect x="{ox - pad}" y="{oy - pad}" width="{grid_px + pad * 2}" '
         f'height="{grid_px + pad * 2}" rx="8" fill="{PANEL}" stroke="#21262d" stroke-width="1"/>'
     )
-    for lvl, cmds in enumerate(paths):
-        if not cmds:
-            continue
-        cls = f'p-lvl p-{lvl}' if lvl > 0 else 'p-bg'
-        out.append(f'<path class="{cls}" fill="{palette[lvl]}" d="{"".join(cmds)}"/>')
+    out.append(f'<path fill="{palette[0]}" d="{"".join(paths[0])}"/>')
+    for (band, lvl), cmds in sorted(lit.items()):
+        out.append(
+            f'<path class="px" fill="{palette[lvl]}" style="animation-delay:{0.05 + band * 0.035:.2f}s" '
+            f'd="{"".join(cmds)}"/>'
+        )
     return '\n'.join(out)
 
 
@@ -287,10 +292,9 @@ def render_pixel_word(
                 else:
                     fill = shades[(c * 3 + r * 5) % len(shades)]
                 lit_delay = delay_start + c * col_step
-                glow_delay = glow_base + (c % 9) * 0.16 + r * 0.08
                 lit_rects.append(
-                    f'<rect class="lit" x="{x}" y="{y}" width="{cell}" height="{cell}" rx="2" '
-                    f'fill="{fill}" style="animation-delay:{lit_delay:.2f}s,{glow_delay:.2f}s"/>'
+                    f'<rect class="px" x="{x}" y="{y}" width="{cell}" height="{cell}" rx="2" '
+                    f'fill="{fill}" style="animation-delay:{lit_delay + r * 0.02:.2f}s"/>'
                 )
 
     parts = [f'<path fill="{GRID}" d="{"".join(bg_cmds)}"/>']
@@ -343,45 +347,7 @@ def build_header() -> str:
     line1 = esc('Data Analyst & BI · Operations, FMCG & Supply Chain Analytics')
     line2 = esc('Surabaya, Indonesia · Digital Business, Telkom University Surabaya')
 
-    style = """<style>
-  .lit {
-    opacity: 1;
-    animation-name: cell-in, cell-glow;
-    animation-duration: 0.36s, 3.4s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1), ease-in-out;
-    animation-iteration-count: 1, infinite;
-    animation-fill-mode: both, none;
-  }
-  .p-lvl {
-    opacity: 1;
-    animation: portrait-in 0.55s ease-out both;
-  }
-  .p-1 { animation-delay: 0.05s; }
-  .p-2 { animation-delay: 0.18s; }
-  .p-3 { animation-delay: 0.32s; }
-  .p-4 { animation-delay: 0.46s; }
-  .p-5 { animation-delay: 0.60s; }
-  @keyframes cell-in {
-    0% { opacity: 0.06; }
-    65% { opacity: 1; }
-    100% { opacity: 1; }
-  }
-  @keyframes cell-glow {
-    0%, 100% { opacity: 1; filter: none; }
-    50% { opacity: 0.88; filter: drop-shadow(0 0 1.8px rgba(255, 59, 59, 0.6)); }
-  }
-  @keyframes portrait-in {
-    0% { opacity: 0.12; }
-    100% { opacity: 1; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .lit, .p-lvl {
-      animation: none !important;
-      opacity: 1 !important;
-      filter: none !important;
-    }
-  }
-</style>"""
+    style = PX_CSS
 
     divider_y = 224
     tag1_y = 248
