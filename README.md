@@ -1,45 +1,30 @@
+<!-- Every card below is an SVG built from contribution-style squares. Sources: scripts/. stats, streak and push refresh daily via .github/workflows/update.yml. -->
 <div align="center">
 
-# Hi, I'm Aldi Syaputra 👋
-### AI Product Builder · Full-Stack Developer · Founder @ Sobat Ambis
+<a href="https://aldisyaputra-portfolio.vercel.app"><img src="assets/header.svg" width="880" alt="Aldi Syaputra · Data Analyst & BI · Operations, FMCG & Supply Chain Analytics · Surabaya, Indonesia"/></a>
 
-Building **AI-powered SaaS products, multi-agent automation workflows, and data-driven web applications** from Surabaya, Indonesia. Bridging **Digital Business strategy** with rapid AI-assisted software engineering.
+<img src="assets/about.svg" width="880" alt="about: milestones as a git log"/>
 
-[![Website](https://img.shields.io/badge/Live_Venture-Sobat_Ambis-F5D90A?style=for-the-badge&logo=netlify&logoColor=black)](https://sobatambis.netlify.app)
-[![GitHub](https://img.shields.io/badge/GitHub-aldysyahputra422--crypto-18181B?style=for-the-badge&logo=github&logoColor=white)](https://github.com/aldysyahputra422-crypto)
+<img src="assets/stack.svg" width="880" alt="stack: SQL, PostgreSQL, Python, Excel, Google Sheets, Looker Studio, Power BI, draw.io, Odoo 18, n8n, Apps Script, Git"/>
 
-</div>
+<img src="assets/stats.svg" width="880" alt="GitHub stats, refreshed daily"/>
 
----
+<img src="assets/streak.svg" width="880" alt="Contribution calendar and streak, refreshed daily"/>
 
-### 🚀 Featured Products & Engineering Highlights
+<img src="assets/projects.svg" width="880" alt="projects"/>
 
-| Project | What It Does | Tech Stack |
-| :--- | :--- | :--- |
-| **🕷️ Radar Kompetitor (`spider-intel`)** | Enterprise competitive intelligence & social video analytics platform featuring a **3D interactive web-crawling viewport**, automated sector sensitivity detection, and **Power BI-style executive dashboards**. | `Next.js` `Three.js / R3F` `Python` `FastAPI` `Crawl4AI` `Playwright` |
-| **🎓 Sobat Ambis (`AmbisHub`)** | EdTech & national student competition mentoring platform in Indonesia, scaling into a creator learning library with an interactive **3D AI Pitch Simulator**. | `Next.js` `React` `WebGL` `AI Agents` |
-| **⚡ Zaply** | 24/7 WhatsApp & Telegram automated bookkeeping and fraud-detection assistant built for Indonesian SMEs (UMKM) using multimodal AI vision & voice. | `n8n` `WhatsApp API` `Telegram Bot` `AI Vision` `Google Sheets` |
-| **🔐 Ata** | Full-stack web platform featuring secure Google OAuth authentication and atomic voucher/code redemption workflows. | `Next.js` `TypeScript` `Supabase` `PostgreSQL` |
+<a href="https://github.com/aldysyahputra422-crypto/aldi-analytics-lab"><img src="assets/p-aldi-analytics-lab.svg" width="432" alt="aldi-analytics-lab"/></a>
+<a href="https://github.com/aldysyahputra422-crypto/fmcg-sop-integrity"><img src="assets/p-fmcg-sop-integrity.svg" width="432" alt="fmcg-sop-integrity"/></a>
+<a href="https://github.com/aldysyahputra422-crypto/jatim-park-control-tower"><img src="assets/p-jatim-park-control-tower.svg" width="432" alt="jatim-park-control-tower"/></a>
+<a href="https://github.com/aldysyahputra422-crypto/control-tower"><img src="assets/p-control-tower.svg" width="432" alt="control-tower"/></a>
+<a href="https://github.com/aldysyahputra422-crypto/scope3-orchestrator"><img src="assets/p-scope3-orchestrator.svg" width="432" alt="scope3-orchestrator"/></a>
+<a href="https://github.com/aldysyahputra422-crypto/sobat-ambis-business-data-analytics"><img src="assets/p-sobat-ambis-business-data-analytics.svg" width="432" alt="sobat-ambis-business-data-analytics"/></a>
 
----
+<a href="https://aldisyaputra-portfolio.vercel.app"><img src="assets/link-portfolio.svg" width="211" alt="Portfolio"/></a>
+<a href="https://www.linkedin.com/in/aldisyaputra"><img src="assets/link-linkedin.svg" width="211" alt="LinkedIn"/></a>
+<a href="https://github.com/aldysyahputra422-crypto/aldi-analytics-lab"><img src="assets/link-analytics-lab.svg" width="211" alt="Analytics Lab"/></a>
+<a href="mailto:aldysyahputra422@gmail.com"><img src="assets/link-email.svg" width="211" alt="Email"/></a>
 
-### 🛠️ Core Capabilities & Tech Stack
+<img src="assets/push.svg" width="880" alt="git push origin main"/>
 
-* **Frontend & Interactive 3D:** Next.js, React, TypeScript, Tailwind CSS, Three.js (`@react-three/fiber`), GSAP, Remotion
-* **Backend, Data & Automation:** Python, FastAPI, Playwright, Crawl4AI, Supabase, SQLite, n8n, Google Apps Script
-* **AI Engineering & Orchestration:** Multi-Agent Workflows (Devin AI, Claude Code, OpenClaw), Prompt Engineering, LLM Data Extraction
-* **Product & Business:** UI/UX Prototyping, Financial Modeling, Competitive Market Research, Go-To-Market Execution
-
----
-
-### 🏆 Selected Recognition & Milestones
-
-* **Founder & Managing Lead at Sobat Ambis** — Built and scaled 1-on-1 academic tutoring and national business/equity competition mentoring in Surabaya.
-* **6× Consecutive Top Tutor** — Mentored students to 7 national elementary Olympiad medals and a 3rd-place national business plan award.
-* **National Competition Finalist & Awardee** — Poster Category Winner (*Jawara Designverse*), Institutional ESG & Equity Research (*StockQuest*), Circular Economy & Agribusiness Innovation (*Beyond Business Plan*).
-
----
-
-<div align="center">
-  <i>Open to Software Engineering, AI Product Builder, and Growth/Product Analyst opportunities.</i>
 </div>
