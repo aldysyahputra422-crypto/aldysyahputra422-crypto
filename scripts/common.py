@@ -39,3 +39,17 @@ def write(name: str, content: str) -> Path:
     p = ASSETS / name
     p.write_text(content, encoding="utf-8")
     return p
+
+
+# Every square fades in once, then stays lit. Delays are set per square (or per group of squares).
+PX_CSS = (
+    "<style>.px{animation:px-in .34s cubic-bezier(.22,1,.36,1) both}"
+    "@keyframes px-in{0%{opacity:0}60%{opacity:1;filter:brightness(1.7)}100%{opacity:1}}"
+    "@media (prefers-reduced-motion:reduce){.px{animation:none}}</style>"
+)
+
+
+def px(x: float, y: float, size: float, fill: str, delay: float, rx: float = 2) -> str:
+    """One contribution-style square that lights up after `delay` seconds."""
+    return (f'<rect class="px" x="{x:g}" y="{y:g}" width="{size:g}" height="{size:g}" rx="{rx:g}" '
+            f'fill="{fill}" style="animation-delay:{delay:.2f}s"/>')

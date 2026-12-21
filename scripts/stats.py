@@ -10,6 +10,8 @@ import urllib.error
 import urllib.request
 
 from common import (
+    PX_CSS,
+    px,
     ACCENT,
     BG,
     CELL,
@@ -251,7 +253,7 @@ def render_stats_svg(profile: dict) -> str:
     base_y = 204  # bottom edge of lowest row
     x_centers = [76, 152, 228, 304, 380]
 
-    for (label, val), cx in zip(bars, x_centers):
+    for bar_idx, ((label, val), cx) in enumerate(zip(bars, x_centers)):
         left_x = cx - bar_w // 2
         if val <= 0:
             lit_rows = 0
@@ -280,7 +282,7 @@ def render_stats_svg(profile: dict) -> str:
                 fill = GRID
             for c in range(bar_cols):
                 rx = left_x + c * step
-                parts.append(f'<rect x="{rx}" y="{ry}" width="{CELL}" height="{CELL}" rx="2" fill="{fill}"/>')
+                parts.append(px(rx, ry, CELL, fill, 0.15 + bar_idx * 0.08 + r * 0.05 + c * 0.015))
 
         # Label below bar
         parts.append(
@@ -307,9 +309,7 @@ def render_stats_svg(profile: dict) -> str:
         col = i % 10
         cx = grid_x + col * step
         cy = grid_y + row * step
-        parts.append(
-            f'<rect x="{cx}" y="{cy}" width="{CELL}" height="{CELL}" rx="2" fill="{cell_colors[i]}"/>'
-        )
+        parts.append(px(cx, cy, CELL, cell_colors[i], 0.35 + (row + col) * 0.035))
 
     # Legend on the right of the 10x10 grid
     leg_x = 618
@@ -326,7 +326,7 @@ def render_stats_svg(profile: dict) -> str:
             f'<text x="{leg_right}" y="{y}" text-anchor="end" fill="{MUTED}" font-size="11">{pct:.1f}%</text>'
         )
 
-    return svg(h, '\n'.join(parts))
+    return svg(h, PX_CSS + '\n'.join(parts))
 
 
 def compute_streaks(days: list[dict]) -> tuple[dict, dict]:
